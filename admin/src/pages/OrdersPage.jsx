@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 function OrdersPage() {
   const queryClient = useQueryClient();
 
-  const { data: ordersData, isLoading } = useQuery({
+  const { data: ordersData, isLoading, isError, error } = useQuery({
     queryKey: ["orders"],
     queryFn: orderApi.getAll,
   });
@@ -16,6 +16,10 @@ function OrdersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboardStats"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update order status:", error);
+      // Consider adding toast notification here
     },
   });
 
@@ -39,6 +43,11 @@ function OrdersPage() {
           {isLoading ? (
             <div className="flex justify-center py-12">
               <span className="loading loading-spinner loading-lg" />
+            </div>
+          ) : isError ? (
+            <div className="text-center py-12 text-error">
+              <p className="text-xl font-semibold mb-2">Failed to load orders</p>
+              <p className="text-sm">{error?.message || "An error occurred"}</p>
             </div>
           ) : orders.length === 0 ? (
             <div className="text-center py-12 text-base-content/60">
@@ -73,9 +82,9 @@ function OrdersPage() {
                         </td>
 
                         <td>
-                          <div className="font-medium">{order.shippingAddress.fullName}</div>
+                          <div className="font-medium">{order.shippingAddress?.fullName || "N/A"}</div>
                           <div className="text-sm opacity-60">
-                            {order.shippingAddress.city}, {order.shippingAddress.state}
+                            {order.shippingAddress?.city}, {order.shippingAddress?.state}
                           </div>
                         </td>
 
@@ -96,7 +105,7 @@ function OrdersPage() {
                             value={order.status}
                             onChange={(e) => handleStatusChange(order._id, e.target.value)}
                             className="select select-sm"
-                            disabled={updateStatusMutation.isPending}
+                            disabled={updateStatusMutation.isPending && updateStatusMutation.variables?.orderId === order._id}
                           >
                             <option value="pending">Pending</option>
                             <option value="shipped">Shipped</option>
